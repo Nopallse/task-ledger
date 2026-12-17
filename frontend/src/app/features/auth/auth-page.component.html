@@ -1,0 +1,122 @@
+<main class="auth-shell">
+  <section class="auth-aside" aria-label="Workspace overview">
+    <div class="brand-mark">
+      <span class="brand-square" aria-hidden="true"></span>
+      <span class="brand-name">Task Ledger</span>
+    </div>
+
+    <div class="aside-copy">
+      <h1>Keep every task accounted for.</h1>
+      <p>
+        Track work across pending, in progress, and done states with a complete audit trail of every change.
+      </p>
+    </div>
+
+    <dl class="aside-facts">
+      <div>
+        <dt>Clear status flow</dt>
+        <dd>Filter by state, search titles or notes, and update progress in one click.</dd>
+      </div>
+      <div>
+        <dt>Change history</dt>
+        <dd>Every creation and status update is logged automatically in Oracle DB.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="auth-panel" aria-label="Authentication form">
+    <div class="auth-card">
+      <div class="mode-tabs" role="tablist" aria-label="Account mode">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="mode() === 'login'"
+          [class.active]="mode() === 'login'"
+          (click)="switchMode('login')"
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="mode() === 'register'"
+          [class.active]="mode() === 'register'"
+          (click)="switchMode('register')"
+        >
+          Create account
+        </button>
+      </div>
+
+      <header class="panel-header">
+        <h2>{{ mode() === 'login' ? 'Sign in to your workspace' : 'Create your workspace account' }}</h2>
+        <p>
+          {{
+            mode() === 'login'
+              ? 'Enter your email and password to access your tasks.'
+              : 'Register once to start creating and tracking tasks.'
+          }}
+        </p>
+      </header>
+
+      @if (errorMessage()) {
+        <div class="alert-error" role="alert">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (mode() === 'register') {
+          <div class="field">
+            <label for="auth-name">Full name</label>
+            <input
+              id="auth-name"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Nadia Pratama"
+              autocomplete="name"
+            />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <span class="field-error">Enter at least 2 characters for your name.</span>
+            }
+          </div>
+        }
+
+        <div class="field">
+          <label for="auth-email">Email address</label>
+          <input
+            id="auth-email"
+            type="email"
+            formControlName="email"
+            placeholder="name@company.com"
+            autocomplete="email"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <input
+            id="auth-password"
+            type="password"
+            formControlName="password"
+            [placeholder]="mode() === 'register' ? 'Minimum 6 characters' : 'Enter your password'"
+            [autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+          />
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field-error">Password must be at least 6 characters.</span>
+          }
+        </div>
+
+        <button class="btn-primary" type="submit" [disabled]="submitting()">
+          @if (submitting()) {
+            {{ mode() === 'login' ? 'Signing in...' : 'Creating account...' }}
+          } @else {
+            {{ mode() === 'login' ? 'Sign in' : 'Create account' }}
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</main>

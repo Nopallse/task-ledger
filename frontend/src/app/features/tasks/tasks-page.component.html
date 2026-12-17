@@ -1,0 +1,180 @@
+<div class="workspace">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-square" aria-hidden="true"></span>
+        <span class="brand-title">Task Ledger</span>
+      </div>
+
+      <div class="user-bar">
+        @if (user()) {
+          <div class="user-meta">
+            <span class="user-name">{{ user()!.name }}</span>
+            <span class="user-email">{{ user()!.email }}</span>
+          </div>
+        }
+        <button type="button" class="btn-ghost" (click)="logout()">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="page-header">
+      <div>
+        <h1>Tasks</h1>
+        <p class="page-subtitle">
+          {{ counts().ALL }} total, {{ counts().IN_PROGRESS }} in progress, {{ counts().DONE }} completed.
+        </p>
+      </div>
+      <button type="button" class="btn-primary" (click)="openCreateModal()">
+        New task
+      </button>
+    </section>
+
+    <section class="toolbar" aria-label="Task filters and search">
+      <div class="filter-tabs" role="tablist" aria-label="Filter by status">
+        @for (tab of filterTabs; track tab.value) {
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab"
+            [attr.aria-selected]="activeFilter() === tab.value"
+            [class.active]="activeFilter() === tab.value"
+            (click)="selectFilter(tab.value)"
+          >
+            <span>{{ tab.label }}</span>
+            <span class="tab-count">{{ counts()[tab.value] }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="search-box">
+        <label class="sr-only" for="task-search">Search tasks</label>
+        <input
+          id="task-search"
+          type="search"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          placeholder="Search by title or description..."
+        />
+      </div>
+    </section>
+
+    @if (errorMessage()) {
+      <div class="alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-link" (click)="errorMessage.set(null)">Dismiss</button>
+      </div>
+    }
+
+    @if (toastMessage()) {
+      <div class="toast" role="status" aria-live="polite">
+        {{ toastMessage() }}
+      </div>
+    }
+
+    <section class="task-sheet" aria-label="Task list">
+      @if (loading()) {
+        <div class="empty-state">
+          <p>Loading your tasks...</p>
+        </div>
+      } @else if (visibleTasks().length === 0) {
+        <div class="empty-state">
+          @if (allTasks().length === 0) {
+            <h2>No tasks yet</h2>
+            <p>Create your first task to start tracking progress and change history.</p>
+            <button type="button" class="btn-primary" (click)="openCreateModal()">
+              Create task
+            </button>
+          } @else {
+            <h2>No matching tasks</h2>
+            <p>Try a different status tab or clear your search query.</p>
+            <button type="button" class="btn-secondary" (click)="clearFilters()">
+              Reset filters
+            </button>
+          }
+        </div>
+      } @else {
+        <ul class="task-list">
+          @for (task of visibleTasks(); track task.id) {
+            <li
+              class="task-row"
+              [class.is-done]="task.status === 'DONE'"
+              [class.is-highlighted]="highlightedTaskId() === task.id"
+              [class.is-deleting]="deletingId() === task.id"
+            >
+              <div class="task-main">
+                <div class="task-title-line">
+                  <h2 class="task-title">{{ task.title }}</h2>
+                  <time class="task-time">Updated {{ task.updatedAt | date: 'MMM d, HH:mm' }}</time>
+                </div>
+                @if (task.description) {
+                  <p class="task-description">{{ task.description }}</p>
+                }
+              </div>
+
+              <div class="task-controls">
+                <label class="sr-only" [attr.for]="'status-' + task.id">
+                  Status for {{ task.title }}
+                </label>
+                <select
+                  [id]="'status-' + task.id"
+                  class="status-select"
+                  [attr.data-status]="task.status"
+                  [value]="task.status"
+                  (change)="onInlineStatusChange(task, $event)"
+                >
+                  <option value="PENDING">Pending</option>
+                  <option value="IN_PROGRESS">In progress</option>
+                  <option value="DONE">Done</option>
+                </select>
+
+                <div class="row-actions">
+                  @if (confirmDeleteId() === task.id) {
+                    <button
+                      type="button"
+                      class="btn-danger-sm"
+                      [disabled]="deletingId() === task.id"
+                      (click)="confirmDelete(task.id)"
+                    >
+                      {{ deletingId() === task.id ? 'Deleting...' : 'Confirm delete' }}
+                    </button>
+                    <button type="button" class="btn-text" (click)="cancelDelete()">Cancel</button>
+                  } @else {
+                    <button type="button" class="btn-text" (click)="openHistory(task)">
+                      History
+                    </button>
+                    <button type="button" class="btn-text" (click)="openEditModal(task)">
+                      Edit
+                    </button>
+                    <button type="button" class="btn-text danger" (click)="requestDelete(task.id)">
+                      Delete
+                    </button>
+                  }
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </main>
+
+  @if (modalOpen()) {
+    <app-task-modal
+      [task]="editingTask()"
+      [saving]="savingTask()"
+      (close)="closeModal()"
+      (save)="saveTask($event)"
+    />
+  }
+
+  @if (historyTask()) {
+    <app-task-history-drawer
+      [task]="historyTask()!"
+      [entries]="historyEntries()"
+      [loading]="historyLoading()"
+      (close)="closeHistory()"
+    />
+  }
+</div>
